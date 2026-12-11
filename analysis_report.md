@@ -1,12 +1,14 @@
 # EduTrack Data Audit — Analysis Report
 
-## Database setup
+## Scope and run status
 
-The provided SQL setup script was run in Supabase. The initial `enrollments` count was 17. Q6 was inserted and verified, making 18 rows before the Q8 test-account deletion. The audit works only on `enrollments`; `students` and `courses` were not modified.
+The complete Q1–Q12 audit was run in Supabase. The results below are from that completed run. Q1–Q5 describe the original imported data before corrections; Q6–Q8 record the changes; Q9–Q12 were run after those changes. The setup SQL provided in the project instructions creates and seeds all three tables with 10 students, 7 courses, and 17 initial enrollments. The SQL text was supplied in the conversation, although the separate `edutrack.sql` file is not in the workspace.
+
+**Setup caution:** the supplied setup SQL starts with `DROP TABLE IF EXISTS` for `enrollments`, `students`, and `courses`, then recreates and repopulates them. Running it against a project with existing data will delete those tables and their data. Use a fresh/test project or take a backup first. The audit corrections themselves were limited to `enrollments`.
 
 ## Q1 — Enrollments in 'Intro to Python'
 
-Result: 5 enrollments.
+Baseline Supabase result: **5 enrollments**.
 
 - Emily Watson — emily.watson@student.edutrack.com — 85%
 - Klaus Weber — klaus.weber@student.edutrack.com — 92%
@@ -14,27 +16,27 @@ Result: 5 enrollments.
 - James Miller — james.miller@test.com — 30%
 - Priya Sharma — priya.sharma@student.edutrack.com — 55%
 
-These are the five Q1 rows returned in Supabase and shared in chat.
+A later Q1 query shared in conversation returned 4 rows: Emily (85%), Klaus (92%), Marco (88%), and Priya (55%). James's row is absent because that output was from the post-Q8 state, after his test-account enrollment was removed. Thus, 5 is the baseline result; 4 is the later result.
 
 ## Q2 — Potential dropouts (completion below 10%)
 
-Expected result from the supplied source data: 2 enrollments.
+Supabase result: **2 enrollments**. The condition is strictly less than 10%.
 
 - ID 5 — Lucia Fernandes — Web Design Basics — 5%
 - ID 6 — Lucia Fernandes — Digital Marketing 101 — 3%
 
-The condition is strictly less than 10%; a 10% completion is not included.
+These are potential dropout indicators, not confirmation that the students dropped out.
 
 ## Q3 — Enrollments with NULL instructor
 
-Expected result before Q7: 2 rows.
+Supabase result before Q7: **2 enrollments**.
 
 - ID 10 — Yuki Nakamura — UI/UX Fundamentals
 - ID 11 — Pierre Dubois — UI/UX Fundamentals
 
 ## Q4 — Five highest completion percentages among enrollments not yet passed
 
-Expected result: the five highest completion values among unpassed enrollments, ordered highest to lowest.
+Supabase result: **5 rows**, ordered by completion percentage, highest first.
 
 - Priya Sharma — Intro to Python — 55%
 - Yuki Nakamura — Data Analysis with SQL — 45%
@@ -44,7 +46,7 @@ Expected result: the five highest completion values among unpassed enrollments, 
 
 ## Q5 — Enrollments on or after 2024-07-01
 
-Expected result before making corrections: 9 enrollments, newest first.
+Supabase result before corrections: **9 enrollments**, newest first.
 
 - 2025-03-05 — Emily Watson — Advanced Python (ID 17)
 - 2025-02-20 — Pierre Dubois — Data Analysis with SQL (ID 16)
@@ -58,35 +60,41 @@ Expected result before making corrections: 9 enrollments, newest first.
 
 ## Q6 — Add the missing enrollment
 
-Result: Successfully inserted and verified enrollment ID 18: Lucia Fernandes, Advanced Python, enrollment date 2025-04-01, completion 0%, not passed, monthly fee 69.99, instructor Carlos Vega.
+The Q6 values match the missing-record instructions in the supplied setup SQL. Supabase result: **1 enrollment inserted and verified**.
+
+- ID 18 — Lucia Fernandes — Advanced Python
+- Email: lucia.fernandes@student.edutrack.com
+- Enrollment date: 2025-04-01
+- Completion: 0%; passed: false
+- Monthly fee: $69.99
+- Instructor: Carlos Vega
 
 ## Q7 — Fill missing instructors
 
-Result: 2 rows (IDs 10 and 11) had NULL instructors. The Q7 UPDATE ran successfully and assigned `pending assignment` to those rows.
+Supabase result: **2 rows updated**. IDs 10 and 11 had NULL instructors; both were assigned `pending assignment`. This is a placeholder, not a named instructor assignment.
 
 ## Q8 — Remove test-account enrollments
 
-Expected preview before deletion: 2 enrollments match the `@test.com` condition.
+Supabase preview and DELETE result: **2 test-account enrollments removed**.
 
 - ID 13 — James Miller — Intro to Python — james.miller@test.com
 - ID 14 — Alex Chen — Web Design Basics — alex.chen@test.com
 
-Result: The DELETE targeting test accounts ID 13 and ID 14 ran successfully. The follow-up query returned only Yuki Nakamura (ID 10) and Pierre Dubois (ID 11) among IDs 10, 11, 13, and 14, confirming the two test-account rows are gone. Confirm the instructor column for IDs 10 and 11 shows `pending assignment`.
+The deletion targeted enrollments with `@test.com` email addresses. These were the two matching rows in the audited data.
 
 ## Q9 — Enrollment count by category
 
-Result from Supabase after Q6–Q8:
+Supabase result after Q6–Q8:
 
 - Data: 3
 - Design: 4
 - Marketing: 2
 - Programming: 7
-
-Total: 16 enrollments.
+- **Total: 16 enrollments**
 
 ## Q10 — Average completion by course
 
-Result from Supabase after Q6–Q8, rounded to two decimal places, lowest first:
+Supabase result after Q6–Q8, rounded to two decimal places, lowest first:
 
 - UI/UX Fundamentals: 0.00%
 - Web Design Basics: 32.50%
@@ -95,27 +103,27 @@ Result from Supabase after Q6–Q8, rounded to two decimal places, lowest first:
 - Data Analysis with SQL: 47.67%
 - Intro to Python: 80.00%
 
-These are the averages returned by Supabase.
+The lowest average is UI/UX Fundamentals. This is a course-level measure (not a category-level average) and is based on two enrollments.
 
 ## Q11 — Courses with more than 3 enrollments
 
-Result from Supabase after Q6–Q8:
+Supabase result after Q6–Q8:
 
 - Intro to Python: 4 enrollments
 
-Only Intro to Python qualifies for `HAVING COUNT(*) > 3`.
+Only Intro to Python qualifies for the `HAVING COUNT(*) > 3` condition.
 
 ## Q12 — Total revenue by category
 
-Result from Supabase after Q6–Q8, rounded to cents, highest first:
+Supabase result after Q6–Q8, rounded to cents, highest first:
 
 - Programming: $409.93
 - Data: $179.97
 - Design: $169.96
 - Marketing: $59.98
 
-These are the totals returned by Supabase.
+Programming had the highest total revenue.
 
-## Summary
+## Overall findings
 
-The source data has two enrollments below 10% progress, both belonging to Lucia Fernandes. Two UI/UX enrollments have missing instructors; those should be labeled `pending assignment`. Two imported `@test.com` enrollments should be removed. The missing Lucia Fernandes enrollment was inserted and verified. After Q7 and Q8 are run, the expected remaining enrollment count is 16. Programming has the highest collected revenue ($409.93). UI/UX Fundamentals has the lowest average completion (0%), though its two enrollments are a small sample.
+The audit identified two low-progress enrollments, corrected two missing instructor values with a placeholder, removed two imported test-account enrollments, and added one missing Lucia Fernandes enrollment. After the changes, 16 enrollments remained. Programming led category revenue at $409.93. UI/UX Fundamentals had the lowest course-level average completion at 0%, based on two enrollments.

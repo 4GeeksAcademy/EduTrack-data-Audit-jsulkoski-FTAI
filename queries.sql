@@ -1,6 +1,8 @@
 -- EduTrack Data Audit
--- Run Q1-Q5 against the imported data, then Q6, Q7, and Q8 in order.
--- Q6-Q8 change data. Q6 is safe to rerun; review rows before Q7/Q8.
+-- This audit was already run in Supabase. Q1-Q5 were run against the original
+-- imported data before changes; Q6-Q8 changed enrollments; Q9-Q12 were run
+-- after those changes. Re-running Q1-Q5 on the current table will not reproduce
+-- the baseline. Q6-Q8 are mutations; review previews before executing them.
 
 -- Q1: Enrollments in Intro to Python.
 SELECT student_name, student_email, completion_percentage
@@ -35,6 +37,8 @@ ORDER BY enrollment_date DESC;
 
 -- Q6: Add the missing enrollment for Lucia Fernandes in Advanced Python.
 -- This INSERT is safe to rerun: an existing ID 18 is left unchanged.
+-- RETURNING shows whether this execution inserted a row; verify ID 18 below
+-- even when a rerun returns no inserted row.
 INSERT INTO enrollments (
     id, student_id, student_name, student_email, course_id,
     course_title, category, enrollment_date, completion_percentage,
@@ -45,7 +49,8 @@ INSERT INTO enrollments (
     5, 'Advanced Python', 'Programming', '2025-04-01',
     0, FALSE, 69.99, 'Carlos Vega'
 )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO NOTHING
+RETURNING id, student_name, course_title;
 
 -- Verify Q6 (read-only).
 SELECT id, student_name, course_title, enrollment_date
@@ -58,12 +63,11 @@ FROM enrollments
 WHERE instructor IS NULL
 ORDER BY id;
 
--- Q7: Assign the requested default to the identified NULL-instructor rows.
--- This only changes the two NULL-instructor rows identified in the preview.
+-- Q7: Assign the requested default to every enrollment with a NULL instructor.
 UPDATE enrollments
 SET instructor = 'pending assignment'
 WHERE instructor IS NULL
-    AND id IN (10, 11);
+RETURNING id, student_name, course_title, instructor;
 
 -- Verify Q7 (read-only).
 SELECT id, student_name, course_title, instructor
@@ -71,18 +75,17 @@ FROM enrollments
 WHERE instructor = 'pending assignment'
 ORDER BY id;
 
--- Q8: Preview the test-account enrollments before deleting them.
+-- Q8: Preview all test-account enrollments before deleting them.
 SELECT id, student_name, student_email, course_title
 FROM enrollments
 WHERE student_email LIKE '%@test.com'
-    AND id IN (13, 14)
 ORDER BY id;
 
--- Q8: Delete only the two test-account enrollments identified in the preview.
--- Re-running after success is safe; no other enrollments match these IDs.
+-- Q8: Delete all enrollments tied to the imported @test.com accounts.
+-- Review the preview above before running this DELETE.
 DELETE FROM enrollments
 WHERE student_email LIKE '%@test.com'
-    AND id IN (13, 14);
+RETURNING id, student_name, student_email, course_title;
 
 -- Q9: Enrollment count by category (run after Q6-Q8).
 SELECT category, COUNT(*) AS enrollment_count
